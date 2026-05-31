@@ -71,6 +71,7 @@ export function AgregarCama({ onClose }: Props) {
         spo2: Number(spo2) || 98,
       },
       medicamentos: [],
+      historialVitales: [{ timestamp: Date.now(), fc: Number(fc) || 80, pas: Number(pas) || 120, pad: Number(pad) || 80, temp: Number(temp) || 36.6, spo2: Number(spo2) || 98 }],
       infusion: conInfusion ? {
         activa: true,
         pausada: false,
@@ -80,6 +81,8 @@ export function AgregarCama({ onClose }: Props) {
         ritmoGttMin: Number(ritmoInfusion),
         inicio: Date.now(),
         tiempoAcumuladoMs: 0,
+        avisoAnticipadoMin: 10,
+        avisoAnticipadoEmitido: false,
       } : undefined,
     };
     dispatch({ type: "AGREGAR_CAMA", cama: nuevaCama });

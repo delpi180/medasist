@@ -17,6 +17,10 @@ export interface SignosVitales {
   spo2: number;
 }
 
+export interface RegistroVital extends SignosVitales {
+  timestamp: number; // Date.now()
+}
+
 export interface Infusion {
   activa: boolean;
   pausada: boolean;
@@ -24,8 +28,10 @@ export interface Infusion {
   volumenTotalMl: number;
   factorGoteo: number;
   ritmoGttMin: number;
-  inicio: number;           // timestamp ms cuando arrancó el run actual
-  tiempoAcumuladoMs: number; // ms ya transcurridos antes del último start
+  inicio: number;
+  tiempoAcumuladoMs: number;
+  avisoAnticipadoMin: number;    // default 10
+  avisoAnticipadoEmitido: boolean;
 }
 
 export interface Cama {
@@ -36,6 +42,7 @@ export interface Cama {
   alergias: string[];
   estado: Estado;
   vitales: SignosVitales;
+  historialVitales: RegistroVital[];
   medicamentos: Medicamento[];
   infusion?: Infusion;
 }
@@ -51,7 +58,7 @@ export interface EntradaRegistro {
 export interface Alerta {
   id: string;
   camaId: string;
-  tipo: "medicacion_pendiente" | "fin_infusion" | "alergia";
+  tipo: "medicacion_pendiente" | "fin_infusion" | "alergia" | "infusion_anticipada";
   severidad: "alta" | "media" | "baja";
   mensaje: string;
   reconocida: boolean;
@@ -80,4 +87,14 @@ export interface Enfermero {
   sala: string;
   avatarColor: string;
   camasAsignadas: string[];
+}
+
+export interface FichaFarmacologica {
+  nombre: string;
+  grupoAlergeno?: string;
+  dosisHabitual: string;
+  via: string;
+  contraindicaciones: string[];
+  precauciones: string[];
+  efectosAdversos: string[];
 }

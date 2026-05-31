@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useReducer } from "react";
-import type { Cama, EntradaRegistro, Alerta, Tarea, EstadoTarea, Infusion } from "../types";
+import type { Cama, EntradaRegistro, Alerta, Tarea, EstadoTarea, Infusion, RegistroVital } from "../types";
 import { camasIniciales, tareasIniciales, enfermeroActual, enfermerosCompañeros } from "../data/mock";
 
 interface AppState {
@@ -20,13 +20,15 @@ type Action =
   | { type: "CAMBIAR_ESTADO_TAREA"; tareaId: string; estado: EstadoTarea }
   | { type: "ENTREGAR_TURNO"; companeroNombre: string; notas: string }
   | { type: "AGREGAR_CAMA"; cama: Cama }
-  | { type: "INICIAR_INFUSION"; camaId: string; infusion: Omit<Infusion, "inicio" | "tiempoAcumuladoMs" | "activa" | "pausada"> }
+  | { type: "INICIAR_INFUSION"; camaId: string; infusion: Omit<Infusion, "inicio" | "tiempoAcumuladoMs" | "activa" | "pausada" | "avisoAnticipadoEmitido"> }
   | { type: "PAUSAR_INFUSION"; camaId: string }
   | { type: "REANUDAR_INFUSION"; camaId: string }
   | { type: "DETENER_INFUSION"; camaId: string }
   | { type: "EDITAR_RITMO"; camaId: string; nuevoRitmo: number }
   | { type: "FIN_INFUSION_ALERTA"; camaId: string }
   | { type: "SET_VELOCIDAD_DEMO"; velocidad: 1 | 10 }
+  | { type: "REGISTRAR_VITALES"; camaId: string; vitales: RegistroVital }
+  | { type: "AVISO_ANTICIPADO_INFUSION"; camaId: string }
   | { type: "RESET" };
 
 function generarAlertas(camas: Cama[]): Alerta[] {
@@ -183,6 +185,7 @@ function reducer(state: AppState, action: Action): AppState {
       const nuevaInfusion: Infusion = {
         ...action.infusion, activa: true, pausada: false,
         inicio: Date.now(), tiempoAcumuladoMs: 0,
+        avisoAnticipadoEmitido: false,
       };
       const entrada: EntradaRegistro = {
         id: crypto.randomUUID(), timestamp: new Date(),
@@ -294,6 +297,52 @@ function reducer(state: AppState, action: Action): AppState {
 
     case "SET_VELOCIDAD_DEMO":
       return { ...state, velocidadDemo: action.velocidad };
+
+    case "REGISTRAR_VITALES": {
+      const cama = state.camas.find((c) => c.id === action.camaId)!;
+      const entrada: EntradaRegistro = {
+        id: crypto.randomUUID(), timestamp: new Date(),
+        descripcion: `📊 Control de vitales registrado — FC ${action.vitales.fc} lpm, PA ${action.vitales.pas}/${action.vitales.pad}, Temp ${action.vitales.temp}°C, SpO₂ ${action.vitales.spo2}% — Cama ${cama.id}, ${cama.paciente}`,
+        camaId: action.camaId, tipo: "nota",
+      };
+      return {
+        ...state,
+        camas: updateCama(state.camas, action.camaId, (c) => ({
+          ...c,
+          vitales: { fc: action.vitales.fc, pas: action.vitales.pas, pad: action.vitales.pad, temp: action.vitales.temp, spo2: action.vitales.spo2 },
+          historialVitales: [...c.historialVitales, action.vitales],
+        })),
+        registro: [entrada, ...state.registro],
+      };
+    }
+
+    case "AVISO_ANTICIPADO_INFUSION": {
+      const cama = state.camas.find((c) => c.id === action.camaId);
+      if (!cama?.infusion || cama.infusion.avisoAnticipadoEmitido) return state;
+      const restanteMin = Math.ceil(
+        (((cama.infusion.volumenTotalMl * cama.infusion.factorGoteo) / cama.infusion.ritmoGttMin) * 60 * 1000
+          - cama.infusion.tiempoAcumuladoMs) / 60000
+      );
+      const alerta: Alerta = {
+        id: crypto.randomUUID(), camaId: action.camaId,
+        tipo: "infusion_anticipada", severidad: "media",
+        mensaje: `⏳ Infusión por agotarse — Cama ${cama.id}, ${cama.paciente}: quedan ~${restanteMin} min. Prepare el cambio de frasco.`,
+        reconocida: false, timestamp: new Date(),
+      };
+      const entrada: EntradaRegistro = {
+        id: crypto.randomUUID(), timestamp: new Date(),
+        descripcion: `⏳ Aviso anticipado: infusión por agotarse en ~${restanteMin} min — Cama ${cama.id}, ${cama.paciente}`,
+        camaId: action.camaId, tipo: "alerta",
+      };
+      return {
+        ...state,
+        alertas: [alerta, ...state.alertas],
+        registro: [entrada, ...state.registro],
+        camas: updateCama(state.camas, action.camaId, (c) => ({
+          ...c, infusion: c.infusion ? { ...c.infusion, avisoAnticipadoEmitido: true } : undefined,
+        })),
+      };
+    }
 
     case "RESET":
       return estadoInicial();

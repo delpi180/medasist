@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AppProvider } from "./context/AppContext";
 import { Header } from "./components/Header";
 import { NavBar } from "./components/NavBar";
-import { Splash } from "./views/Splash";
+import { Login } from "./views/Login";
 import { PanelCamas } from "./views/PanelCamas";
 import { FichaPaciente } from "./views/FichaPaciente";
 import { Calculadora } from "./views/Calculadora";
@@ -16,13 +16,13 @@ import "./index.css";
 type Tab = "camas" | "calculadora" | "alertas" | "registro" | "perfil";
 
 function AppContent() {
-  const [enApp, setEnApp] = useState(false);
+  const [logueado, setLogueado] = useState(false);
   const [tab, setTab] = useState<Tab>("camas");
   const [camaSeleccionada, setCamaSeleccionada] = useState<string | null>(null);
   const [mostrarProximamente, setMostrarProximamente] = useState(false);
 
-  if (!enApp) {
-    return <Splash onEntrar={() => setEnApp(true)} />;
+  if (!logueado) {
+    return <Login onLogin={() => setLogueado(true)} />;
   }
 
   function irACama(id: string) {

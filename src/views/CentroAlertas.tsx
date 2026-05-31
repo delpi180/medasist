@@ -4,7 +4,8 @@ import type { Alerta } from "../types";
 
 function iconoAlerta(tipo: Alerta["tipo"]) {
   if (tipo === "medicacion_pendiente") return <Clock size={18} className="text-amber-500" />;
-  if (tipo === "fin_infusion") return <Droplets size={18} className="text-blue-500" />;
+  if (tipo === "fin_infusion") return <Droplets size={18} className="text-red-500" />;
+  if (tipo === "infusion_anticipada") return <Droplets size={18} className="text-amber-500" />;
   return <AlertTriangle size={18} className="text-red-500" />;
 }
 

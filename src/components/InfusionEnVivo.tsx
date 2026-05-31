@@ -39,13 +39,16 @@ export function InfusionEnVivo({ camaId, infusion }: Props) {
   const volumenRestante = Math.max(0, infusion.volumenTotalMl * (1 - elapsedMs / duracionTotalMs));
   const mlPorHora = ((infusion.ritmoGttMin / infusion.factorGoteo) * 60).toFixed(1);
 
+  const avisoMin = infusion.avisoAnticipadoMin ?? 10;
   const finalizado = restanteS <= 0 && infusion.activa;
-  const porFinalizar = restanteS > 0 && restanteS <= 600; // ≤10 min
+  const porFinalizar = restanteS > 0 && restanteS <= avisoMin * 60;
   const colorEstado = finalizado ? "#DC2626" : porFinalizar ? "#F59E0B" : "#16A34A";
+  const avisoRef = useRef(false);
 
   useEffect(() => {
     alertaFiredRef.current = false;
-  }, [camaId]);
+    avisoRef.current = infusion.avisoAnticipadoEmitido;
+  }, [camaId, infusion.avisoAnticipadoEmitido]);
 
   useEffect(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
@@ -56,6 +59,14 @@ export function InfusionEnVivo({ camaId, infusion }: Props) {
     }
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [infusion.activa, infusion.pausada, infusion.inicio, velocidad]);
+
+  // Aviso anticipado
+  useEffect(() => {
+    if (porFinalizar && !finalizado && !infusion.avisoAnticipadoEmitido && !avisoRef.current) {
+      avisoRef.current = true;
+      dispatch({ type: "AVISO_ANTICIPADO_INFUSION", camaId });
+    }
+  }, [porFinalizar, finalizado, infusion.avisoAnticipadoEmitido, camaId, dispatch]);
 
   // Disparar alerta cuando llega a 0
   useEffect(() => {
@@ -88,7 +99,7 @@ export function InfusionEnVivo({ camaId, infusion }: Props) {
           )}
           {porFinalizar && !finalizado && (
             <span className="text-xs font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
-              Por finalizar
+              ⏳ Aviso {avisoMin} min
             </span>
           )}
         </div>

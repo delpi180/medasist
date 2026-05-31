@@ -50,7 +50,7 @@ export function Calculadora() {
     dispatch({
       type: "INICIAR_INFUSION",
       camaId: camaSeleccionada,
-      infusion: { medicamento, volumenTotalMl: volumen, factorGoteo: factor, ritmoGttMin: ritmo },
+      infusion: { medicamento, volumenTotalMl: volumen, factorGoteo: factor, ritmoGttMin: ritmo, avisoAnticipadoMin: 10 },
     });
     setIniciado(true);
     setTimeout(() => { setIniciado(false); setMostrarIniciarEnCama(false); }, 2000);

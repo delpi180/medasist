@@ -1,11 +1,14 @@
 import { useState, useRef, useEffect } from "react";
 import {
   ArrowLeft, Heart, Thermometer, Wind, Activity,
-  Mic, Keyboard, CheckCircle, AlertTriangle, Pill
+  Mic, Keyboard, CheckCircle, AlertTriangle, Pill, Info
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { SignosVitales } from "../types";
 import { InfusionEnVivo } from "../components/InfusionEnVivo";
+import { FichaFarmacologicaModal } from "../components/FichaFarmacologica";
+import { HistorialVitales } from "../components/HistorialVitales";
+import { buscarFicha } from "../data/farmacos";
 
 declare global {
   interface Window {
@@ -68,6 +71,8 @@ export function FichaPaciente({ camaId, onBack }: Props) {
   const cama = state.camas.find((c) => c.id === camaId)!;
 
   const [modalAlergia, setModalAlergia] = useState<{ medId: string; alergeno: string } | null>(null);
+  const [fichaFarma, setFichaFarma] = useState<string | null>(null); // nombre del medicamento
+  const [vistaVitales, setVistaVitales] = useState<"actual" | "historial">("actual");
   const [confirmacion, setConfirmacion] = useState<string | null>(null);
   const [nota, setNota] = useState("");
   const [modoVoz, setModoVoz] = useState(false);
@@ -190,44 +195,55 @@ export function FichaPaciente({ camaId, onBack }: Props) {
 
       {/* Signos vitales */}
       <section className="px-4 mb-4">
-        <h3 className="text-[#0F2A4A] font-bold text-base mb-2">Signos Vitales</h3>
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              { key: "fc" as const, label: "Frec. Cardíaca", unidad: "lpm", icon: <Heart size={16} /> },
-              { key: "pas" as const, label: "Presión Art.", unidad: `${cama.vitales.pas}/${cama.vitales.pad}`, icon: <Activity size={16} /> },
-              { key: "temp" as const, label: "Temperatura", unidad: "°C", icon: <Thermometer size={16} /> },
-              { key: "spo2" as const, label: "SpO₂", unidad: "%", icon: <Wind size={16} /> },
-            ] as const
-          ).map(({ key, label, unidad, icon }) => {
-            const estado = valorFuera(key, cama.vitales[key]);
-            const color = colorVital[estado];
-            const valor = key === "pas"
-              ? `${cama.vitales.pas}/${cama.vitales.pad}`
-              : cama.vitales[key];
-            return (
-              <div
-                key={key}
-                className="bg-white rounded-2xl p-3 shadow-sm border-l-4"
-                style={{ borderColor: color }}
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-[#0F2A4A] font-bold text-base">Signos Vitales</h3>
+          <div className="flex gap-1">
+            {(["actual", "historial"] as const).map((v) => (
+              <button
+                key={v}
+                onClick={() => setVistaVitales(v)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors capitalize ${
+                  vistaVitales === v ? "bg-[#1FA39A] text-white" : "bg-gray-100 text-gray-500"
+                }`}
               >
-                <div className="flex items-center gap-1 mb-1" style={{ color }}>
-                  {icon}
-                  <span className="text-xs font-medium">{label}</span>
-                </div>
-                <div className="text-2xl font-bold" style={{ color }}>
-                  {valor}
-                  {key !== "pas" && (
-                    <span className="text-sm font-normal ml-1">{unidad}</span>
-                  )}
-                </div>
-                {key === "pas" && (
-                  <span className="text-xs text-gray-400">mmHg</span>
-                )}
-              </div>
-            );
-          })}
+                {v === "actual" ? "Actual" : "Tendencia"}
+              </button>
+            ))}
+          </div>
         </div>
+        {vistaVitales === "actual" ? (
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                { key: "fc" as const, label: "Frec. Cardíaca", unidad: "lpm", icon: <Heart size={16} /> },
+                { key: "pas" as const, label: "Presión Art.", unidad: `${cama.vitales.pas}/${cama.vitales.pad}`, icon: <Activity size={16} /> },
+                { key: "temp" as const, label: "Temperatura", unidad: "°C", icon: <Thermometer size={16} /> },
+                { key: "spo2" as const, label: "SpO₂", unidad: "%", icon: <Wind size={16} /> },
+              ] as const
+            ).map(({ key, label, icon }) => {
+              const estado = valorFuera(key, cama.vitales[key]);
+              const color = colorVital[estado];
+              const valor = key === "pas"
+                ? `${cama.vitales.pas}/${cama.vitales.pad}`
+                : cama.vitales[key];
+              return (
+                <div key={key} className="bg-white rounded-2xl p-3 shadow-sm border-l-4" style={{ borderColor: color }}>
+                  <div className="flex items-center gap-1 mb-1" style={{ color }}>
+                    {icon}
+                    <span className="text-xs font-medium">{label}</span>
+                  </div>
+                  <div className="text-2xl font-bold" style={{ color }}>
+                    {valor}
+                    {key !== "pas" && <span className="text-sm font-normal ml-1">{key === "fc" ? "lpm" : key === "temp" ? "°C" : "%"}</span>}
+                  </div>
+                  {key === "pas" && <span className="text-xs text-gray-400">mmHg</span>}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <HistorialVitales camaId={cama.id} />
+        )}
       </section>
 
       {/* Infusión en vivo */}
@@ -249,10 +265,21 @@ export function FichaPaciente({ camaId, onBack }: Props) {
                 med.administrado ? "opacity-60" : ""
               }`}
             >
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-3 flex-1 min-w-0">
                 <Pill size={18} className={med.administrado ? "text-gray-400" : "text-[#1FA39A]"} />
-                <div>
-                  <p className="font-semibold text-sm text-[#0F2A4A]">{med.nombre}</p>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="font-semibold text-sm text-[#0F2A4A]">{med.nombre}</p>
+                    {buscarFicha(med.nombre) && (
+                      <button
+                        onClick={() => setFichaFarma(med.nombre)}
+                        className="text-blue-400 hover:text-blue-600 transition-colors"
+                        title="Ver ficha farmacológica"
+                      >
+                        <Info size={14} />
+                      </button>
+                    )}
+                  </div>
                   <p className="text-gray-500 text-xs">{med.dosis} · {med.hora}</p>
                   {med.grupoAlergeno && cama.alergias.includes(med.grupoAlergeno) && (
                     <span className="text-red-600 text-xs font-bold flex items-center gap-0.5 mt-0.5">
@@ -424,6 +451,18 @@ export function FichaPaciente({ camaId, onBack }: Props) {
           </div>
         </div>
       )}
+
+      {/* Modal ficha farmacológica */}
+      {fichaFarma && (() => {
+        const ficha = buscarFicha(fichaFarma);
+        return ficha ? (
+          <FichaFarmacologicaModal
+            ficha={ficha}
+            alergiasPaciente={cama.alergias}
+            onClose={() => setFichaFarma(null)}
+          />
+        ) : null;
+      })()}
     </div>
   );
 }
