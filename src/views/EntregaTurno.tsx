@@ -74,7 +74,7 @@ export function EntregaTurno({ onClose, onConfirmar }: Props) {
       txt += "\n";
       if (pendMeds.length > 0)
         txt += `  Pendiente: ${pendMeds.length} medicamento(s) (${pendMeds.map((m) => `${m.nombre} ${m.hora}`).join(", ")})\n`;
-      if (c.infusionActiva) txt += `  Infusión IV activa — verificar continuidad\n`;
+      if (c.infusion?.activa) txt += `  Infusión IV activa — verificar continuidad\n`;
       const nota = notasDeEvolucion(c.id);
       txt += `  Nota: ${nota}\n`;
     });
@@ -217,7 +217,7 @@ export function EntregaTurno({ onClose, onConfirmar }: Props) {
                         {pendMeds.length} med. pendiente(s): {pendMeds.map((m) => `${m.nombre} (${m.hora})`).join(", ")}
                       </p>
                     )}
-                    {c.infusionActiva && <p className="text-xs text-blue-500 mt-0.5">Infusión IV activa</p>}
+                    {c.infusion?.activa && <p className="text-xs text-blue-500 mt-0.5">Infusión IV activa</p>}
                   </div>
                 );
               })}

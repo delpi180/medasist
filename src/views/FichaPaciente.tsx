@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import type { SignosVitales } from "../types";
+import { InfusionEnVivo } from "../components/InfusionEnVivo";
 
 declare global {
   interface Window {
@@ -228,6 +229,14 @@ export function FichaPaciente({ camaId, onBack }: Props) {
           })}
         </div>
       </section>
+
+      {/* Infusión en vivo */}
+      {cama.infusion?.activa && (
+        <section className="px-4">
+          <h3 className="text-[#0F2A4A] font-bold text-base mb-2">Infusión IV</h3>
+          <InfusionEnVivo camaId={cama.id} infusion={cama.infusion} />
+        </section>
+      )}
 
       {/* Medicación */}
       <section className="px-4 mb-4">

@@ -17,6 +17,17 @@ export interface SignosVitales {
   spo2: number;
 }
 
+export interface Infusion {
+  activa: boolean;
+  pausada: boolean;
+  medicamento: string;
+  volumenTotalMl: number;
+  factorGoteo: number;
+  ritmoGttMin: number;
+  inicio: number;           // timestamp ms cuando arrancó el run actual
+  tiempoAcumuladoMs: number; // ms ya transcurridos antes del último start
+}
+
 export interface Cama {
   id: string;
   paciente: string;
@@ -26,7 +37,7 @@ export interface Cama {
   estado: Estado;
   vitales: SignosVitales;
   medicamentos: Medicamento[];
-  infusionActiva?: boolean;
+  infusion?: Infusion;
 }
 
 export interface EntradaRegistro {
@@ -58,7 +69,7 @@ export interface Tarea {
   estado: EstadoTarea;
   prioridad: PrioridadTarea;
   origen?: "medicacion" | "vitales" | "infusion" | "manual";
-  medId?: string; // para sincronizar con medicamentos
+  medId?: string;
 }
 
 export interface Enfermero {
